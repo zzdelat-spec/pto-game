@@ -1,0 +1,1058 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>ПТО: Закрой ИД! — ТСК ЯМАЛ</title>
+<style>
+  :root{
+    --app-height: 100dvh;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-right: env(safe-area-inset-right, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --safe-left: env(safe-area-inset-left, 0px);
+  }
+  html, body {
+    margin: 0;
+    width: 100%;
+    height: var(--app-height);
+    min-height: var(--app-height);
+    overflow: hidden;
+    overscroll-behavior: none;
+    background: #0d1b27;
+    color: #fff;
+    font-family: Arial, Helvetica, sans-serif;
+    touch-action: none;
+    -webkit-text-size-adjust: 100%;
+  }
+  body{
+    position: fixed;
+    inset: 0;
+  }
+  #wrap {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: var(--app-height);
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    padding:
+      var(--safe-top)
+      var(--safe-right)
+      var(--safe-bottom)
+      var(--safe-left);
+    box-sizing: border-box;
+  }
+  canvas {
+    display: block;
+    width: auto;
+    height: auto;
+    max-width: calc(100vw - var(--safe-left) - var(--safe-right));
+    max-height: calc(var(--app-height) - var(--safe-top) - var(--safe-bottom));
+    border: 0;
+    background: #dae6ef;
+    box-shadow: 0 0 35px rgba(0,0,0,.55);
+    image-rendering: pixelated;
+    touch-action: none;
+  }
+  #help {
+    position: fixed;
+    left: 12px;
+    bottom: 8px;
+    font-size: 13px;
+    color: #d8e7f2;
+    opacity: .95;
+    user-select: none;
+    z-index: 4;
+  }
+
+  /* Mobile controls */
+  #mobileControls {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    z-index: 5;
+  }
+  .pad {
+    position: absolute;
+    bottom: calc(12px + var(--safe-bottom));
+    width: 150px;
+    height: 150px;
+    pointer-events: auto;
+    touch-action: none;
+  }
+  #movePad { left: calc(10px + var(--safe-left)); }
+  #firePad { right: calc(10px + var(--safe-right)); }
+
+  .mcbtn {
+    position: absolute;
+    width: 54px;
+    height: 54px;
+    border-radius: 50%;
+    border: 2px solid rgba(255,255,255,.85);
+    background: rgba(24,48,68,.78);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font: bold 20px Arial;
+    box-shadow: 0 2px 10px rgba(0,0,0,.4);
+  }
+  .mcbtn:active, .mcbtn.active {
+    background: rgba(67,118,160,.97);
+    transform: scale(.96);
+  }
+  #up { left: 48px; top: 0; }
+  #down { left: 48px; bottom: 0; }
+  #left { left: 0; top: 48px; }
+  #right { right: 0; top: 48px; }
+  #fireL { left: 0; top: 48px; }
+  #fireU { left: 48px; top: 0; }
+  #fireR { right: 0; top: 48px; }
+
+  #startBtn {
+    position: absolute;
+    left: 50%;
+    bottom: calc(20px + var(--safe-bottom));
+    transform: translateX(-50%);
+    min-width: 116px;
+    height: 48px;
+    padding: 0 18px;
+    border-radius: 24px;
+    border: 2px solid rgba(255,255,255,.9);
+    background: rgba(33,77,115,.95);
+    color: #fff;
+    font: bold 16px Arial;
+    pointer-events: auto;
+    touch-action: none;
+    box-shadow: 0 2px 10px rgba(0,0,0,.35);
+  }
+
+  /* Victory contacts card */
+  #contactCard {
+    position: fixed;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    width: min(92vw, 420px);
+    background: rgba(255,255,255,.98);
+    color: #17344c;
+    border-radius: 16px;
+    box-shadow: 0 20px 50px rgba(0,0,0,.45);
+    padding: 18px 16px 16px;
+    display: none;
+    z-index: 9;
+  }
+  #contactCard.show { display: block; }
+  #contactCard .head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 10px;
+  }
+  #contactCard .logoMini {
+    width: 54px;
+    height: 54px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 30% 30%, #7dc4ff, #19496f 72%);
+    position: relative;
+    flex: 0 0 auto;
+    box-shadow: inset 0 0 0 2px rgba(255,255,255,.45);
+  }
+  #contactCard .logoMini::before {
+    content: "";
+    position: absolute;
+    left: 11px;
+    top: 14px;
+    width: 0;
+    height: 0;
+    border-left: 16px solid transparent;
+    border-right: 16px solid transparent;
+    border-bottom: 20px solid rgba(255,255,255,.95);
+  }
+  #contactCard .logoMini::after {
+    content: "";
+    position: absolute;
+    left: 20px;
+    top: 24px;
+    width: 14px;
+    height: 16px;
+    background: rgba(255,255,255,.93);
+    border-radius: 2px;
+    box-shadow: -8px -4px 0 -3px rgba(24,73,111,.18);
+  }
+  #contactCard h2 {
+    margin: 0;
+    font-size: 22px;
+    line-height: 1.15;
+    color: #153750;
+  }
+  #contactCard p {
+    margin: 6px 0 12px;
+    font-size: 14px;
+    color: #365872;
+  }
+  #contactCard .cta {
+    background: linear-gradient(180deg, #2c6fa3, #18486f);
+    color: #fff;
+    padding: 12px 14px;
+    border-radius: 12px;
+    font-weight: bold;
+    text-align: center;
+    margin-bottom: 12px;
+  }
+  #contactCard .links {
+    display: grid;
+    gap: 8px;
+  }
+  #contactCard a {
+    color: #0f5ea0;
+    text-decoration: none;
+    word-break: break-word;
+    background: #eff5fa;
+    border-radius: 10px;
+    padding: 10px 12px;
+    display: block;
+    font-size: 14px;
+  }
+  #contactCard a strong {
+    color: #17344c;
+  }
+  #contactCard .replay {
+    margin-top: 12px;
+    width: 100%;
+    border: 0;
+    height: 44px;
+    border-radius: 10px;
+    background: #173f62;
+    color: #fff;
+    font: bold 15px Arial;
+  }
+
+  @media (pointer: coarse), (max-width: 900px) {
+    #help { display: none; }
+    #mobileControls { display: block; }
+    canvas{
+      box-shadow: none;
+    }
+  }
+
+  @media (max-width: 430px) {
+    .pad{
+      width: 132px;
+      height: 132px;
+      bottom: calc(8px + var(--safe-bottom));
+    }
+    .mcbtn{
+      width: 48px;
+      height: 48px;
+      font-size: 18px;
+    }
+    #up{left:42px;top:0}
+    #down{left:42px;bottom:0}
+    #left{left:0;top:42px}
+    #right{right:0;top:42px}
+    #fireL{left:0;top:42px}
+    #fireU{left:42px;top:0}
+    #fireR{right:0;top:42px}
+    #startBtn{
+      min-width:100px;
+      height:44px;
+      bottom:calc(16px + var(--safe-bottom));
+      font-size:14px;
+    }
+    #contactCard{
+      width:min(92vw,390px);
+      max-height:calc(var(--app-height) - 28px - var(--safe-top) - var(--safe-bottom));
+      overflow:auto;
+      box-sizing:border-box;
+    }
+  }
+
+  @media (max-width: 360px) {
+    .pad{
+      transform:scale(.88);
+      transform-origin:bottom left;
+    }
+    #firePad{
+      transform-origin:bottom right;
+    }
+  }
+
+  @media (pointer: fine) and (min-width: 901px) {
+    #mobileControls { display: none; }
+    canvas {
+      max-width: min(96vw, 680px);
+      max-height: 96vh;
+      border: 4px solid #183044;
+    }
+  }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="game" width="640" height="820"></canvas>
+</div>
+
+<div id="help">WASD/стрелки — движение · J/K/L — “листы ИД” в 3 направлениях · Enter — старт · R — рестарт</div>
+
+<div id="mobileControls">
+  <div id="movePad" class="pad">
+    <div id="up" class="mcbtn">▲</div>
+    <div id="down" class="mcbtn">▼</div>
+    <div id="left" class="mcbtn">◀</div>
+    <div id="right" class="mcbtn">▶</div>
+  </div>
+  <div id="firePad" class="pad">
+    <div id="fireL" class="mcbtn">↖</div>
+    <div id="fireU" class="mcbtn">↑</div>
+    <div id="fireR" class="mcbtn">↗</div>
+  </div>
+  <button id="startBtn">СТАРТ</button>
+</div>
+
+<div id="contactCard">
+  <div class="head">
+    <div class="logoMini"></div>
+    <div>
+      <h2>ТСК ЯМАЛ</h2>
+      <p>Исполнительная документация под ключ</p>
+    </div>
+  </div>
+  <div class="cta">Заказать формирование Исполнительной документации</div>
+  <div class="links">
+    <a href="https://tsk-yamal.ru/" target="_blank" rel="noopener"><strong>Сайт:</strong> https://tsk-yamal.ru/</a>
+    <a href="https://max.ru/channel_tsk_yamal" target="_blank" rel="noopener"><strong>MAX:</strong> https://max.ru/channel_tsk_yamal</a>
+    <a href="tel:+79295334241"><strong>Телефон:</strong> +7 929 533 42 41</a>
+    <a href="mailto:info@tsk-yamal.ru"><strong>E-mail:</strong> info@tsk-yamal.ru</a>
+  </div>
+  <button id="replayBtn" class="replay">Играть снова</button>
+</div>
+
+<script>
+(() => {
+  const c = document.getElementById('game');
+  const g = c.getContext('2d');
+  const W = c.width, H = c.height;
+  const K = {};
+  const startBtn = document.getElementById('startBtn');
+  const contactCard = document.getElementById('contactCard');
+  const replayBtn = document.getElementById('replayBtn');
+
+  // Real mobile-browser viewport handling.
+  // Uses visualViewport where available so Chrome/Safari address bars
+  // do not crop the game or controls.
+  function updateViewportSize(){
+    const vv = window.visualViewport;
+    const h = vv ? vv.height : window.innerHeight;
+    const w = vv ? vv.width : window.innerWidth;
+
+    document.documentElement.style.setProperty('--app-height', `${Math.round(h)}px`);
+
+    const isMobile = window.matchMedia('(pointer: coarse)').matches || w <= 900;
+    const gameAspect = 640 / 820;
+
+    // On phones leave a small safety margin for UI overlays and safe areas.
+    const usableW = Math.max(240, w);
+    const usableH = Math.max(320, h);
+
+    let drawW = usableW;
+    let drawH = drawW / gameAspect;
+
+    if(drawH > usableH){
+      drawH = usableH;
+      drawW = drawH * gameAspect;
+    }
+
+    if(!isMobile){
+      drawW = Math.min(drawW, 680);
+      drawH = drawW / gameAspect;
+      if(drawH > usableH * 0.96){
+        drawH = usableH * 0.96;
+        drawW = drawH * gameAspect;
+      }
+    }
+
+    c.style.width = `${Math.floor(drawW)}px`;
+    c.style.height = `${Math.floor(drawH)}px`;
+  }
+
+  updateViewportSize();
+  window.addEventListener('resize', updateViewportSize);
+  window.addEventListener('orientationchange', () => setTimeout(updateViewportSize, 120));
+  if(window.visualViewport){
+    window.visualViewport.addEventListener('resize', updateViewportSize);
+    window.visualViewport.addEventListener('scroll', updateViewportSize);
+  }
+
+  addEventListener('keydown', e => {
+    K[e.key.toLowerCase()] = true;
+    if (['arrowup','arrowdown','arrowleft','arrowright',' '].includes(e.key.toLowerCase())) e.preventDefault();
+    if (e.key === 'Enter' && state === 'title') startGame();
+    if (e.key.toLowerCase() === 'r' && (state === 'gameover' || state === 'victory')) startGame();
+  });
+  addEventListener('keyup', e => K[e.key.toLowerCase()] = false);
+
+  // Touch controls
+  function bindTouchButton(id, keyName){
+    const el = document.getElementById(id);
+    if(!el) return;
+
+    const press = (ev) => {
+      ev.preventDefault();
+      K[keyName] = true;
+      el.classList.add('active');
+    };
+    const release = (ev) => {
+      ev.preventDefault();
+      K[keyName] = false;
+      el.classList.remove('active');
+    };
+
+    el.addEventListener('touchstart', press, {passive:false});
+    el.addEventListener('touchend', release, {passive:false});
+    el.addEventListener('touchcancel', release, {passive:false});
+
+    // desktop testing
+    el.addEventListener('mousedown', press);
+    window.addEventListener('mouseup', () => {
+      K[keyName] = false;
+      el.classList.remove('active');
+    });
+  }
+
+  bindTouchButton('up','arrowup');
+  bindTouchButton('down','arrowdown');
+  bindTouchButton('left','arrowleft');
+  bindTouchButton('right','arrowright');
+  bindTouchButton('fireL','j');
+  bindTouchButton('fireU','k');
+  bindTouchButton('fireR','l');
+
+  startBtn.addEventListener('touchstart', (e) => {
+    e.preventDefault();
+    if (state === 'title' || state === 'gameover' || state === 'victory') startGame();
+  }, {passive:false});
+  startBtn.addEventListener('click', () => {
+    if (state === 'title' || state === 'gameover' || state === 'victory') startGame();
+  });
+  replayBtn.addEventListener('click', startGame);
+
+  document.addEventListener('touchmove', e => e.preventDefault(), {passive:false});
+
+  document.addEventListener('gesturestart', e => e.preventDefault(), {passive:false});
+  document.addEventListener('dblclick', e => e.preventDefault(), {passive:false});
+
+  let state = 'title';
+  let frame = 0, score = 0, hi = 0, lives = 3, stage = 1, stageDist = 0, scroll = 0;
+  let player, bullets = [], enemyBullets = [], enemies = [], pickups = [], particles = [], boss = null;
+  let spawnClock = 0, stageMsg = 0;
+
+  const rnd = (a,b) => a + Math.random() * (b-a);
+  const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+  const dist = (a,b) => Math.hypot(a.x-b.x, a.y-b.y);
+  const hit = (a,b) => dist(a,b) < (a.r+b.r);
+
+  const STAGE_NAMES = {
+    1: 'СБОР ИСХОДНИКОВ',
+    2: 'ФОРМИРОВАНИЕ ИД',
+    3: 'ЗАЩИТА ПЕРЕД ТЕХНАДЗОРОМ'
+  };
+
+  function showCard(show){
+    contactCard.classList.toggle('show', !!show);
+    setTimeout(updateViewportSize, 0);
+  }
+
+  function startGame(){
+    state = 'play';
+    frame = 0; score = 0; lives = 3; stage = 1; stageDist = 0; scroll = 0;
+    bullets = []; enemyBullets = []; enemies = []; pickups = []; particles = []; boss = null;
+    spawnClock = 30; stageMsg = 120;
+    player = {x:W/2, y:H-110, r:16, spd:3.8, cd:0, inv:120, power:1};
+    showCard(false);
+  }
+
+  function burst(x,y,col,n=12){
+    for(let i=0;i<n;i++){
+      let a = Math.random() * Math.PI * 2, s = rnd(1,4);
+      particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:rnd(15,36),sz:rnd(2,5),col});
+    }
+  }
+
+  function fireDoc(dx,dy){
+    if(state !== 'play' || player.cd > 0) return;
+    let m = Math.hypot(dx,dy) || 1;
+    let sp = 9.0;
+    const add = (ox,oy,vx,vy) => bullets.push({x:player.x+ox,y:player.y+oy,vx,vy,r:5,life:95});
+    add(0,-16,dx/m*sp,dy/m*sp);
+    if(player.power >= 2){
+      let m1 = Math.hypot(dx-.13,dy) || 1, m2 = Math.hypot(dx+.13,dy) || 1;
+      add(-8,-10,(dx-.13)/m1*sp,dy/m1*sp);
+      add(8,-10,(dx+.13)/m2*sp,dy/m2*sp);
+    }
+    if(player.power >= 3){
+      add(-14,-6,-0.52*sp,-0.84*sp);
+      add(14,-6,0.52*sp,-0.84*sp);
+    }
+    player.cd = player.power >= 2 ? 7 : 9;
+  }
+
+  function spawnEnemy(){
+    let t = Math.random();
+    let diff = 1 + (stage-1)*0.18 + Math.min(score/8000,0.8);
+
+    if(t < 0.45){
+      enemies.push({
+        type:'remark', x:rnd(95,W-95), y:-28, r:16, hp:1,
+        spd:rnd(1.5,2.2)*diff, drift:rnd(-0.4,0.4), shot:rnd(75,145)
+      });
+    } else if(t < 0.75){
+      enemies.push({
+        type:'docmiss', x:rnd(95,W-95), y:-28, r:17, hp:2,
+        spd:rnd(1.25,1.8)*diff, drift:rnd(-0.25,0.25), shot:rnd(85,150)
+      });
+    } else {
+      enemies.push({
+        type:'deadline', x:Math.random() < 0.5 ? 65 : W-65, y:-30, r:18, hp:2,
+        spd:rnd(2.1,2.7)*diff, drift:Math.random() < 0.5 ? 0.75 : -0.75, shot:rnd(90,150)
+      });
+    }
+  }
+
+  function spawnBoss(){
+    const bosses = {
+      1: {name:'Босс: ПАКЕТ ЗАМЕЧАНИЙ', color:'#9b3038', hp:90},
+      2: {name:'Босс: НЕПОДПИСАННЫЙ АКТ', color:'#8a5d1d', hp:110},
+      3: {name:'Босс: ТЕХНАДЗОР', color:'#5a274b', hp:130}
+    };
+    const b = bosses[stage] || bosses[3];
+    boss = {x:W/2,y:-90,r:38,hp:b.hp,max:b.hp,vx:2.0,shot:55,name:b.name,color:b.color,phase:0};
+  }
+
+  function enemyShoot(ex,ey,tx,ty,s=3.2){
+    let dx=tx-ex, dy=ty-ey, m=Math.hypot(dx,dy)||1;
+    enemyBullets.push({x:ex,y:ey,vx:dx/m*s,vy:dy/m*s,r:4});
+  }
+
+  function damagePlayer(){
+    if(player.inv > 0) return;
+    lives--;
+    player.inv = 140;
+    burst(player.x,player.y,'#ffd87a',22);
+    player.x = W/2;
+    player.y = H-110;
+    if(lives <= 0){
+      state = 'gameover';
+      hi = Math.max(hi, score);
+      showCard(false);
+    }
+  }
+
+  function update(){
+    frame++;
+    if(state !== 'play') return;
+
+    scroll = (scroll + 2.2) % 72;
+    stageDist += 2.2;
+
+    if(!boss && stageDist > 3200){
+      enemies = [];
+      enemyBullets = [];
+      spawnBoss();
+    }
+
+    let dx = 0, dy = 0;
+    if(K['a'] || K['arrowleft']) dx--;
+    if(K['d'] || K['arrowright']) dx++;
+    if(K['w'] || K['arrowup']) dy--;
+    if(K['s'] || K['arrowdown']) dy++;
+    if(dx || dy){
+      let m = Math.hypot(dx,dy) || 1;
+      player.x += dx/m*player.spd;
+      player.y += dy/m*player.spd;
+    }
+    player.x = clamp(player.x, 62, W-62);
+    player.y = clamp(player.y, 90, H-60);
+
+    if(K['j']) fireDoc(-0.7,-1);
+    if(K['k'] || K[' ']) fireDoc(0,-1);
+    if(K['l']) fireDoc(0.7,-1);
+
+    if(player.cd > 0) player.cd--;
+    if(player.inv > 0) player.inv--;
+
+    if(!boss){
+      spawnClock--;
+      if(spawnClock <= 0){
+        spawnEnemy();
+        spawnClock = Math.max(20, 62 - stage*4 - Math.floor(score/1500));
+      }
+    }
+
+    bullets.forEach(b => { b.x += b.vx; b.y += b.vy; b.life--; });
+    bullets = bullets.filter(b => b.life > 0 && b.x > -30 && b.x < W+30 && b.y > -35 && b.y < H+35 && !b.dead);
+
+    enemies.forEach(e => {
+      e.y += e.spd;
+      e.x += e.drift;
+      if(e.type === 'deadline') e.x += Math.sin((frame+e.y)*0.03)*0.7;
+      if(e.type === 'remark') e.x += (player.x-e.x)*0.0014;
+      e.shot--;
+      if(e.shot <= 0 && e.y > 60 && e.y < H-170){
+        if(e.type === 'docmiss'){
+          enemyShoot(e.x,e.y,player.x-20,player.y,3.5);
+          enemyShoot(e.x,e.y,player.x+20,player.y,3.5);
+        } else {
+          enemyShoot(e.x,e.y,player.x,player.y,e.type === 'deadline' ? 3.7 : 3.15);
+        }
+        e.shot = rnd(95,165);
+      }
+    });
+
+    if(boss){
+      if(boss.y < 122) boss.y += 1.7;
+      else {
+        boss.x += boss.vx;
+        if(boss.x < 120 || boss.x > W-120) boss.vx *= -1;
+        boss.shot--;
+        if(boss.shot <= 0){
+          boss.phase++;
+          if(boss.phase % 3 === 0){
+            for(let a=-0.8; a<=0.8; a+=0.27){
+              enemyBullets.push({x:boss.x,y:boss.y+18,vx:Math.sin(a)*4.0,vy:Math.cos(a)*4.0,r:5});
+            }
+          } else {
+            for(let i=0;i<3;i++) enemyShoot(boss.x+rnd(-22,22),boss.y+12,player.x+rnd(-32,32),player.y,4.0);
+          }
+          boss.shot = 46;
+        }
+      }
+    }
+
+    enemyBullets.forEach(b => {
+      b.x += b.vx; b.y += b.vy;
+      if(hit(b,player)){ b.dead = true; damagePlayer(); }
+    });
+    enemyBullets = enemyBullets.filter(b => !b.dead && b.x > -30 && b.x < W+30 && b.y > -30 && b.y < H+30);
+
+    for(const b of bullets){
+      for(const e of enemies){
+        if(!b.dead && !e.dead && hit(b,e)){
+          b.dead = true;
+          e.hp--;
+          burst(b.x,b.y,'#4e95d9',6);
+          if(e.hp <= 0){
+            e.dead = true;
+            score += e.type === 'deadline' ? 180 : e.type === 'docmiss' ? 160 : 100;
+            burst(e.x,e.y,'#c44949',18);
+            if(Math.random() < 0.09) pickups.push({x:e.x,y:e.y,r:11,type:'power',vy:1.4});
+            if(Math.random() < 0.035) pickups.push({x:e.x,y:e.y,r:11,type:'life',vy:1.3});
+          }
+        }
+      }
+      if(boss && !b.dead && hit(b,boss)){
+        b.dead = true;
+        boss.hp--;
+        burst(b.x,b.y,'#7bb8ff',4);
+        if(boss.hp <= 0){
+          burst(boss.x,boss.y,'#d76363',60);
+          score += 2500 * stage;
+          boss = null;
+          stage++;
+          if(stage > 3){
+            state = 'victory';
+            hi = Math.max(hi, score);
+            showCard(true);
+          } else {
+            stageDist = 0;
+            spawnClock = 80;
+            enemyBullets = [];
+            pickups = [];
+            player.power = Math.max(1, player.power-1);
+            stageMsg = 140;
+          }
+        }
+      }
+    }
+    bullets = bullets.filter(b => !b.dead);
+
+    enemies.forEach(e => {
+      if(!e.dead && hit(e,player)){ e.dead = true; damagePlayer(); }
+      if(e.y > H+40) e.dead = true;
+    });
+    enemies = enemies.filter(e => !e.dead);
+
+    pickups.forEach(pu => {
+      pu.y += pu.vy;
+      if(hit(pu,player)){
+        pu.dead = true;
+        if(pu.type === 'power') player.power = Math.min(3, player.power+1);
+        else lives = Math.min(5, lives+1);
+        score += 250;
+        burst(pu.x,pu.y,pu.type === 'life' ? '#ff9ea3' : '#77d177',14);
+      }
+    });
+    pickups = pickups.filter(pu => !pu.dead && pu.y < H+30);
+
+    particles.forEach(p => { p.x += p.vx; p.y += p.vy; p.vx *= 0.97; p.vy *= 0.97; p.life--; });
+    particles = particles.filter(p => p.life > 0);
+
+    if(stageMsg > 0) stageMsg--;
+    score++;
+  }
+
+  function R(x,y,w,h,col){ g.fillStyle = col; g.fillRect(Math.round(x),Math.round(y),w,h); }
+  function txt(t,x,y,size=18,align='left',col='#163348',font='bold'){
+    g.save();
+    g.fillStyle = col;
+    g.font = `${font} ${size}px Arial`;
+    g.textAlign = align;
+    g.fillText(t,x,y);
+    g.restore();
+  }
+
+  // More polished stylized brand logo
+  function drawBrandLogo(px,py,scale=1, withText=true){
+    g.save();
+    g.translate(px,py);
+    g.scale(scale,scale);
+
+    // outer badge
+    let rg = g.createRadialGradient(0,-8,6,0,0,34);
+    rg.addColorStop(0,'#8cd0ff');
+    rg.addColorStop(0.45,'#2f7ab0');
+    rg.addColorStop(1,'#143d5e');
+    g.fillStyle = rg;
+    g.beginPath();
+    g.arc(0,0,34,0,Math.PI*2);
+    g.fill();
+
+    g.strokeStyle = 'rgba(255,255,255,.55)';
+    g.lineWidth = 2.2;
+    g.beginPath();
+    g.arc(0,0,31,0,Math.PI*2);
+    g.stroke();
+
+    // mountains / northern peak
+    g.fillStyle = 'rgba(255,255,255,.96)';
+    g.beginPath();
+    g.moveTo(-18,9);
+    g.lineTo(-4,-12);
+    g.lineTo(6,4);
+    g.lineTo(15,-7);
+    g.lineTo(24,9);
+    g.closePath();
+    g.fill();
+
+    g.fillStyle = 'rgba(213,239,255,.95)';
+    g.beginPath();
+    g.moveTo(-8,8);
+    g.lineTo(2,-6);
+    g.lineTo(10,8);
+    g.closePath();
+    g.fill();
+
+    // document shape inside badge
+    g.fillStyle = 'rgba(255,255,255,.94)';
+    g.fillRect(-9,10,18,14);
+    g.strokeStyle = 'rgba(20,61,94,.22)';
+    g.lineWidth = 1;
+    g.strokeRect(-9,10,18,14);
+    g.beginPath();
+    g.moveTo(-5,15); g.lineTo(5,15);
+    g.moveTo(-5,18.5); g.lineTo(5,18.5);
+    g.stroke();
+
+    // small bottom band
+    g.fillStyle = 'rgba(11,34,54,.56)';
+    g.fillRect(-16,23,32,7);
+    txt('ТСК',0,29,8,'center','#fff','bold');
+
+    g.restore();
+
+    if(withText){
+      txt('ТСК ЯМАЛ', px + 42*scale, py + 7*scale, Math.max(14, 18*scale), 'left', '#ffffff');
+    }
+  }
+
+  function drawBackground(){
+    R(0,0,W,H,'#dce9f3');
+    R(0,0,82,H,'#c9d7e2');
+    R(W-82,0,82,H,'#c9d7e2');
+    R(92,0,W-184,H,'#eef4f8');
+    R(110,0,W-220,H,'#ffffff');
+
+    g.strokeStyle='rgba(31,77,115,0.09)';
+    g.lineWidth=1;
+    for(let yy=-72+scroll; yy<H+72; yy+=72){
+      g.beginPath(); g.moveTo(110,yy); g.lineTo(W-110,yy); g.stroke();
+      g.beginPath(); g.moveTo(140,yy+24); g.lineTo(W-140,yy+24); g.stroke();
+    }
+    for(let xx=145; xx<W-145; xx+=70){
+      g.beginPath(); g.moveTo(xx,0); g.lineTo(xx,H); g.stroke();
+    }
+
+    for(let yy=-120+(scroll*1.15)%120; yy<H+120; yy+=120){
+      drawBinder(40,yy+40);
+      drawStamp(W-42,yy+78);
+    }
+
+    if(stage===2){
+      for(let yy=-160+(scroll*1.3)%160; yy<H+160; yy+=160){
+        drawRoll(42,yy+70);
+        drawShelf(W-42,yy+25);
+      }
+    } else if(stage===3){
+      for(let yy=-170+(scroll*1.15)%170; yy<H+170; yy+=170){
+        drawHelmet(40,yy+75);
+        drawClipboard(W-42,yy+32);
+      }
+    }
+  }
+
+  function drawBinder(px,py){
+    R(px-13,py-18,26,36,'#2f5f86');
+    R(px-9,py-14,18,28,'#f4f7fa');
+    R(px+7,py-18,4,36,'#17364f');
+  }
+  function drawStamp(px,py){
+    R(px-14,py-6,28,12,'#b44b4b');
+    R(px-8,py-24,16,18,'#844040');
+    R(px-5,py-18,10,7,'#d98e8e');
+  }
+  function drawRoll(px,py){
+    g.fillStyle='#9bc3e7'; g.beginPath(); g.arc(px,py,10,0,Math.PI*2); g.fill();
+    R(px-16,py-7,32,14,'#d7e7f4');
+    g.strokeStyle='#729fc7'; g.strokeRect(px-16,py-7,32,14);
+  }
+  function drawShelf(px,py){
+    R(px-20,py-18,6,38,'#5e6f7d'); R(px+14,py-18,6,38,'#5e6f7d');
+    R(px-20,py-5,40,5,'#5e6f7d');
+    R(px-15,py-16,8,9,'#6ca5d8'); R(px-5,py-16,8,9,'#d8896c');
+    R(px+5,py-16,8,9,'#89c177');
+  }
+  function drawHelmet(px,py){
+    g.fillStyle='#f3c447';
+    g.beginPath(); g.arc(px,py,14,Math.PI,0); g.fill();
+    R(px-14,py,28,5,'#d9a82a');
+  }
+  function drawClipboard(px,py){
+    R(px-15,py-20,30,40,'#c79b64');
+    R(px-12,py-16,24,32,'#fff');
+    R(px-6,py-25,12,8,'#777');
+  }
+
+  function drawPlayer(){
+    if(player.inv>0 && Math.floor(player.inv/6)%2===0) return;
+    g.save();
+    g.translate(Math.round(player.x),Math.round(player.y));
+
+    g.fillStyle='rgba(0,0,0,.18)';
+    g.beginPath(); g.ellipse(0,15,18,7,0,0,Math.PI*2); g.fill();
+
+    R(-9,2,18,20,'#295781');
+    R(-11,-10,22,14,'#7fb4e3');
+    R(-7,-22,14,12,'#f0c690');
+    g.fillStyle='#f0c441';
+    g.beginPath(); g.arc(0,-22,12,Math.PI,0); g.fill();
+    R(-12,-22,24,4,'#d2a51f');
+    R(9,-4,10,5,'#704f2c');
+    R(-19,-4,10,5,'#704f2c');
+
+    g.restore();
+  }
+
+  function drawEnemy(e){
+    g.save();
+    g.translate(Math.round(e.x),Math.round(e.y));
+
+    g.fillStyle='rgba(0,0,0,.16)';
+    g.beginPath(); g.ellipse(0,14,18,6,0,0,Math.PI*2); g.fill();
+
+    if(e.type==='remark'){
+      R(-16,-20,32,40,'#d95a5a');
+      txt('!',0,8,28,'center','#fff','bold');
+    } else if(e.type==='docmiss'){
+      R(-16,-20,32,40,'#c78d45');
+      R(-12,-16,24,32,'#fffdf7');
+      txt('АО',0,5,14,'center','#9a5a1d','bold');
+      R(6,-20,6,14,'#efc95e');
+    } else {
+      R(-18,-20,36,40,'#8a3042');
+      txt('⌛',0,10,24,'center','#fff','bold');
+    }
+    g.restore();
+  }
+
+  function drawBoss(){
+    if(!boss) return;
+    g.save();
+    g.translate(Math.round(boss.x),Math.round(boss.y));
+
+    g.fillStyle='rgba(0,0,0,.18)';
+    g.beginPath(); g.ellipse(0,30,40,10,0,0,Math.PI*2); g.fill();
+
+    if(stage===1){
+      R(-38,-22,76,60,boss.color);
+      R(-30,-16,60,48,'#fff8ef');
+      txt('!!!',0,6,26,'center','#b33434');
+      R(16,-22,10,20,'#f1ca5f');
+    } else if(stage===2){
+      R(-40,-24,80,62,boss.color);
+      R(-30,-18,60,50,'#fff');
+      txt('АКТ',0,2,20,'center','#4b5d6e');
+      txt('X',0,26,28,'center','#c43e3e');
+      R(14,-24,10,16,'#f1ca5f');
+    } else {
+      R(-28,-4,56,42,boss.color);
+      R(-18,-22,36,18,'#f1c694');
+      R(-34,-34,68,8,'#303b4a');
+      R(-20,-46,40,12,'#303b4a');
+      R(-40,7,18,6,'#25303c');
+      R(22,7,18,6,'#25303c');
+      txt('ТН',0,4,18,'center','#fff');
+    }
+    g.restore();
+
+    R(118,64,404,15,'rgba(18,43,66,.78)');
+    R(122,68,396*(boss.hp/boss.max),7,'#e15b5b');
+    txt(boss.name,W/2,56,18,'center','#183044');
+  }
+
+  function drawBullet(b, enemy=false){
+    if(enemy){
+      R(b.x-4,b.y-5,8,10,'#d44f4f');
+      txt('!',b.x,b.y+4,11,'center','#fff','bold');
+    } else {
+      R(b.x-5,b.y-6,10,12,'#ffffff');
+      g.strokeStyle='#4d89ba';
+      g.strokeRect(b.x-5,b.y-6,10,12);
+      g.beginPath();
+      g.moveTo(b.x-3,b.y-1);
+      g.lineTo(b.x+3,b.y-1);
+      g.stroke();
+    }
+  }
+
+  function drawPickup(pu){
+    g.save();
+    g.translate(pu.x,pu.y);
+    if(pu.type==='power'){
+      R(-11,-11,22,22,'#4e9a4e');
+      txt('P',0,7,18,'center','#fff');
+    } else {
+      R(-11,-11,22,22,'#d75050');
+      txt('+1',0,6,14,'center','#fff');
+    }
+    g.restore();
+  }
+
+  function drawHUD(){
+    R(0,0,W,56,'rgba(18,43,66,.94)');
+    drawBrandLogo(30,28,0.70,false);
+    txt('ТСК ЯМАЛ',64,34,18,'left','#ffffff');
+    txt('СЧЁТ '+String(score).padStart(7,'0'),252,34,18,'left','#dff1ff');
+    txt('ЖИЗНИ '+('★'.repeat(Math.max(0,lives))),W-18,34,18,'right','#fff2b4');
+
+    R(0,H-34,W,34,'rgba(18,43,66,.90)');
+    txt('ЭТАП '+stage+': '+STAGE_NAMES[stage],14,H-12,16,'left','#dff1ff');
+    txt('МОЩНОСТЬ '+player.power,W-14,H-12,16,'right','#dff1ff');
+  }
+
+  function drawTitle(){
+    drawBackground();
+    R(52,78,W-104,570,'rgba(255,255,255,.92)');
+    g.strokeStyle='rgba(24,48,68,.16)';
+    g.strokeRect(52,78,W-104,570);
+
+    drawBrandLogo(W/2-90,150,1.55,false);
+    txt('ТСК ЯМАЛ',W/2+25,160,29,'left','#17344c');
+    txt('ПТО: ЗАКРОЙ ИД!',W/2,240,38,'center','#214d73');
+
+    R(W/2-124,286,248,180,'#eef5fa');
+    g.strokeStyle='#8cb4d4';
+    g.strokeRect(W/2-124,286,248,180);
+    g.save();
+    g.translate(W/2,380);
+    R(-38,-25,76,48,'#fff');
+    g.strokeStyle='#6998c0';
+    g.strokeRect(-38,-25,76,48);
+    txt('ИД',0,7,30,'center','#336b97');
+    g.restore();
+
+    txt('Собери исполнительную документацию,',W/2,505,20,'center','#183044');
+    txt('отбей замечания и защити пакет перед технадзором.',W/2,534,20,'center','#183044');
+    txt('ENTER — начать игру',W/2,586,24,'center','#214d73');
+    txt('J / K / L — стрельба листами ИД',W/2,619,17,'center','#517795');
+  }
+
+  function drawOverlay(text1,text2,showContacts=false){
+    R(0,0,W,H,'rgba(10,20,30,.68)');
+    txt(text1,W/2,H/2-52,42,'center','#fff');
+    txt(text2,W/2,H/2-10,20,'center','#d9e8f2');
+    if(!showContacts){
+      txt('Нажмите R для новой игры',W/2,H/2+32,18,'center','#d9e8f2');
+    } else {
+      txt('Открылась карточка с контактами ТСК ЯМАЛ',W/2,H/2+32,18,'center','#d9e8f2');
+    }
+  }
+
+  function render(){
+    if(startBtn){
+      startBtn.style.display = (state === 'play') ? 'none' : 'block';
+      startBtn.textContent = state === 'title' ? 'СТАРТ' : 'ЗАНОВО';
+    }
+
+    if(state === 'title'){
+      showCard(false);
+      drawTitle();
+      return;
+    }
+
+    drawBackground();
+
+    particles.forEach(p => {
+      g.globalAlpha = Math.max(0, p.life / 35);
+      R(p.x,p.y,p.sz,p.sz,p.col);
+      g.globalAlpha = 1;
+    });
+
+    pickups.forEach(drawPickup);
+    bullets.forEach(b => drawBullet(b,false));
+    enemyBullets.forEach(b => drawBullet(b,true));
+    enemies.forEach(drawEnemy);
+    drawBoss();
+    drawPlayer();
+    drawHUD();
+
+    if(stageMsg > 0 && state === 'play'){
+      txt(STAGE_NAMES[stage],W/2,H/2,30,'center','#214d73');
+    }
+
+    if(state === 'gameover'){
+      showCard(false);
+      drawOverlay('ИГРА ОКОНЧЕНА','Пакет ИД не закрыт',false);
+    } else if(state === 'victory'){
+      showCard(true);
+      drawOverlay('ПОБЕДА!','ТСК ЯМАЛ: Исполнительная документация успешно защищена',true);
+    } else {
+      showCard(false);
+    }
+  }
+
+  function loop(){
+    update();
+    render();
+    requestAnimationFrame(loop);
+  }
+
+  loop();
+})();
+</script>
+</body>
+</html>
